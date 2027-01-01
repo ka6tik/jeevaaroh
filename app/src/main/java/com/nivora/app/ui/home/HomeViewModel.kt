@@ -112,9 +112,11 @@ class HomeViewModel @Inject constructor(
             val now = System.currentTimeMillis()
             val ninetyDaysMs = 90L * 24 * 60 * 60 * 1000
             userPreferences.lastPasswordMs.collect { lastPw ->
-                val pwAge = if (lastPw == 0L) Long.MAX_VALUE else now - lastPw
-                if (pwAge > ninetyDaysMs) {
+                // Only remind if a password was recorded at least once AND it's old
+                if (lastPw > 0L && (now - lastPw) > ninetyDaysMs) {
                     _uiState.value = _uiState.value.copy(showPasswordReminder = true)
+                } else {
+                    _uiState.value = _uiState.value.copy(showPasswordReminder = false)
                 }
             }
         }

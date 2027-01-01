@@ -51,5 +51,6 @@ class SaveUserProfileUseCase @Inject constructor(
         }
 
         prefs.setOnboarded(true)
+        prefs.recordPasswordChanged()  // seeds the 90-day password reminder clock
     }
 }

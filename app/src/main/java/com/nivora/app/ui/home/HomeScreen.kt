@@ -217,7 +217,7 @@ fun HomeScreen(viewModel: HomeViewModel, navController: NavHostController) {
                                 Text("Security Reminder",
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Bold, color = Color.White)
-                                Text("It's been 90+ days — please update your password",
+                                Text("90+ days since password set — update it in Settings",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color.White.copy(alpha = 0.7f))
                             }
@@ -227,7 +227,7 @@ fun HomeScreen(viewModel: HomeViewModel, navController: NavHostController) {
                             Button(
                                 onClick = {
                                     viewModel.dismissPasswordReminder()
-                                    navController.navigate(Screen.ProfilePlaceholder.route)
+                                    navController.navigate(Screen.Settings.route)
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = AmberRed),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 5.dp)

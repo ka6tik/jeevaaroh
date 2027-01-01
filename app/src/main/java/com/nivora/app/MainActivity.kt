@@ -23,11 +23,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        // Record first install timestamp once
-        lifecycleScope.launch { userPreferences.recordFirstInstall() }
-
-        // Check if we should show in-app rating (90-day cadence)
-        lifecycleScope.launch { maybeRequestReview() }
+        lifecycleScope.launch {
+            userPreferences.recordFirstInstall()  // write first, then check
+            maybeRequestReview()
+        }
 
         setContent {
             NivoraTheme {
