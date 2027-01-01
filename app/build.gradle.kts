@@ -10,7 +10,7 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.nivora.app"
+        applicationId = "com.jeevaaroh.app"
         minSdk = 26
         targetSdk = 34
         versionCode = 14
