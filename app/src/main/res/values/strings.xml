@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">JEEVAAROH</string>
+    <string name="tagline">Your Health. Your Journey. Your Tomorrow.</string>
+
+    <!-- Onboarding -->
+    <string name="get_started">Get started</string>
+    <string name="already_have_account">I already have an account</string>
+    <string name="create_account">Create account</string>
+    <string name="sign_in">Sign in</string>
+    <string name="continue_label">Continue</string>
+    <string name="start_journey">Start my journey</string>
+
+    <!-- Auth -->
+    <string name="email_address">Email address</string>
+    <string name="password">Password</string>
+    <string name="confirm_password">Confirm password</string>
+    <string name="full_name">Full name</string>
+    <string name="mobile_number">Mobile number</string>
+    <string name="verify">Verify</string>
+    <string name="resend_code">Resend code</string>
+
+    <!-- Profile -->
+    <string name="date_of_birth">Date of birth</string>
+    <string name="sex_label">Sex (used for health calculations)</string>
+    <string name="sex_explanation">We use this to calculate your metabolic rate. This is not shared with third parties.</string>
+    <string name="gender_identity_optional">Gender identity (Optional)</string>
+    <string name="location_explanation">We use your state to provide region-specific food suggestions.</string>
+
+    <!-- Measurements -->
+    <string name="height">Height</string>
+    <string name="weight">Weight</string>
+    <string name="waist_circumference_optional">Waist circumference (Optional)</string>
+    <string name="hip_circumference_optional">Hip circumference (Optional)</string>
+    <string name="waist_measure_instructions">Measure at the narrowest point of your waist, roughly at the level of your navel, while breathing normally. Do not hold your breath or pull the tape tight.</string>
+
+    <!-- Health disclaimers -->
+    <string name="disclaimer_bmi">BMI is a screening indicator, not a diagnostic tool. It does not directly measure body fat and may not accurately reflect health for all body types, ages, or ethnicities. Always consult a qualified healthcare provider for personalised assessment.</string>
+    <string name="disclaimer_calorie">Calorie targets are estimates based on population averages. Individual metabolic rates vary. Consult a healthcare provider before following very low calorie diets.</string>
+    <string name="disclaimer_medical">This app does not provide medical advice, diagnosis, or treatment. Always seek the guidance of a qualified health provider with questions about your health or a medical condition.</string>
+
+    <!-- Home -->
+    <string name="todays_tip">Today\'s tip</string>
+    <string name="calories_today">Calories today</string>
+    <string name="water_today">Water today</string>
+    <string name="steps_today">Steps today</string>
+    <string name="connect_health_connect">Connect Health Connect to track steps</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_food">Food</string>
+    <string name="nav_fitness">Fitness</string>
+    <string name="nav_health">Health</string>
+    <string name="nav_profile">Profile</string>
+</resources>

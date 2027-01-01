@@ -1,0 +1,148 @@
+package com.nivora.app.ui.home
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.nivora.app.BuildConfig
+import com.nivora.app.data.datastore.UserPreferences
+import com.nivora.app.data.repository.FoodRepository
+import com.nivora.app.domain.model.HealthProfile
+import com.nivora.app.domain.usecase.GetHealthProfileUseCase
+import com.nivora.app.health.HealthConnectManager
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.URL
+import javax.inject.Inject
+
+data class HomeUiState(
+    val profile: HealthProfile? = null,
+    val caloriesConsumed: Int = 0,
+    val proteinConsumedG: Int = 0,
+    val carbsConsumedG: Int = 0,
+    val fatConsumedG: Int = 0,
+    val fibreConsumedG: Int = 0,
+    val waterConsumedMl: Int = 0,
+    val stepsToday: Int = 0,
+    val workoutMinutes: Int = 0,
+    val dailyTipIndex: Int = 0,
+    val notifications: Int = 0,
+    val updateAvailable: Boolean = false,
+    val updateApkUrl: String? = null,
+    val updateVersionName: String? = null
+)
+
+private const val VERSION_CHECK_URL = "https://raw.githubusercontent.com/ka6tik/jeevaaroh/main/version.json"
+
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    getHealthProfile: GetHealthProfileUseCase,
+    private val userPreferences: UserPreferences,
+    private val foodRepository: FoodRepository,
+    private val healthConnect: HealthConnectManager,
+    @ApplicationContext private val context: Context
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(HomeUiState())
+    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+
+    init {
+        val dayOfYear = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)
+        _uiState.value = _uiState.value.copy(dailyTipIndex = dayOfYear % DAILY_TIPS.size)
+
+        getHealthProfile().onEach { profile ->
+            _uiState.value = _uiState.value.copy(profile = profile)
+        }.launchIn(viewModelScope)
+
+        userPreferences.waterMl.onEach { ml ->
+            _uiState.value = _uiState.value.copy(waterConsumedMl = ml)
+        }.launchIn(viewModelScope)
+
+        userPreferences.currentUserId.filterNotNull().flatMapLatest { uid ->
+            combine(
+                foodRepository.todayCalories(uid),
+                foodRepository.todayProtein(uid),
+                foodRepository.todayCarbs(uid),
+                foodRepository.todayFat(uid),
+                foodRepository.todayFibre(uid)
+            ) { cal, pro, carb, fat, fibre ->
+                listOf(cal, pro, carb, fat, fibre)
+            }
+        }.onEach { (cal, pro, carb, fat, fibre) ->
+            _uiState.value = _uiState.value.copy(
+                caloriesConsumed = cal.toInt(),
+                proteinConsumedG = pro.toInt(),
+                carbsConsumedG = carb.toInt(),
+                fatConsumedG = fat.toInt(),
+                fibreConsumedG = fibre.toInt()
+            )
+        }.launchIn(viewModelScope)
+
+        // Poll Health Connect every 60s
+        viewModelScope.launch {
+            while (true) {
+                try {
+                    _uiState.value = _uiState.value.copy(
+                        stepsToday = healthConnect.readTodaySteps().toInt(),
+                        workoutMinutes = healthConnect.readTodayActiveMinutes().toInt()
+                    )
+                } catch (_: Exception) { /* Health Connect unavailable — leave as 0 */ }
+                delay(60_000)
+            }
+        }
+
+        checkForUpdate()
+    }
+
+    private fun checkForUpdate() {
+        viewModelScope.launch {
+            try {
+                val json = withContext(Dispatchers.IO) {
+                    URL(VERSION_CHECK_URL).openStream().bufferedReader().use { it.readText() }
+                }
+                val obj = JSONObject(json)
+                val serverCode = obj.getInt("versionCode")
+                val serverName = obj.getString("versionName")
+                val apkUrl    = obj.optString("apkUrl", "")
+                if (serverCode > BuildConfig.VERSION_CODE) {
+                    _uiState.value = _uiState.value.copy(
+                        updateAvailable = true,
+                        updateApkUrl = apkUrl,
+                        updateVersionName = serverName
+                    )
+                }
+            } catch (_: Exception) { /* network unavailable or same network — ignore */ }
+        }
+    }
+
+    fun dismissUpdate() {
+        _uiState.value = _uiState.value.copy(updateAvailable = false)
+    }
+
+    fun addWater(ml: Int) {
+        viewModelScope.launch { userPreferences.addWater(ml) }
+    }
+
+    companion object {
+        val DAILY_TIPS = listOf(
+            "Including one serving of dal (lentils) in your meal provides excellent protein and fibre.",
+            "Fruit such as guava or papaya is an affordable, locally available source of vitamin C.",
+            "Drinking water before a meal can help you feel more satisfied without eating more.",
+            "A 20-minute walk after dinner is one of the most effective habits for blood sugar management.",
+            "Replacing white rice with a small portion of millets like jowar or bajra adds useful fibre."
+        )
+    }
+}
+

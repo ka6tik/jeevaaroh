@@ -1,0 +1,18 @@
+<lint-module
+    format="1"
+    dir="/Users/I772898/Library/Application Support/Claude-3p/scratch-workspaces/c2ed7faf-aa64-4691-9b50-7df54da29dc1/00000000-0000-4000-8000-000000000001/scratch-2027-01-01-ed76e8/nivora/app"
+    name=":app"
+    type="APP"
+    maven="Nivora:app:"
+    agpVersion="8.2.2"
+    buildFolder="build"
+    bootClassPath="/opt/homebrew/share/android-commandlinetools/platforms/android-34/android.jar:/opt/homebrew/share/android-commandlinetools/build-tools/34.0.0/core-lambda-stubs.jar"
+    javaSourceLevel="17"
+    compileTarget="android-34">
+  <lintOptions
+      abortOnError="true"
+      absolutePaths="true"
+      checkReleaseBuilds="true"
+      explainIssues="true"/>
+  <variant name="release"/>
+</lint-module>
