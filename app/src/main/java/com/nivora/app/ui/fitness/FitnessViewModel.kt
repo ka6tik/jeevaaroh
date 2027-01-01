@@ -4,11 +4,15 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nivora.app.data.datastore.UserPreferences
 import com.nivora.app.health.HealthConnectManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -21,18 +25,27 @@ data class FitnessUiState(
     val restingHeartRateBpm: Int? = null,
     val sleepHours: Double? = null,
     val isHealthConnectAvailable: Boolean = false,
-    val hasPermissions: Boolean = false
+    val hasPermissions: Boolean = false,
+    val manualSteps: Int = 0,
+    val manualMinutes: Int = 0,
+    val showManualEntry: Boolean = false
 )
 
 @HiltViewModel
 class FitnessViewModel @Inject constructor(
-    private val healthConnect: HealthConnectManager
+    private val healthConnect: HealthConnectManager,
+    private val prefs: UserPreferences
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FitnessUiState())
     val uiState: StateFlow<FitnessUiState> = _uiState.asStateFlow()
 
     init {
+        // Observe manual entries from DataStore
+        combine(prefs.manualStepsToday, prefs.manualMinutesToday) { steps, mins ->
+            _uiState.value = _uiState.value.copy(manualSteps = steps, manualMinutes = mins)
+        }.launchIn(viewModelScope)
+
         viewModelScope.launch {
             val available = healthConnect.isAvailable
             val perms = if (available) healthConnect.hasPermissions() else false
@@ -68,6 +81,17 @@ class FitnessViewModel @Inject constructor(
             val granted = healthConnect.hasPermissions()
             _uiState.value = _uiState.value.copy(hasPermissions = granted)
             if (granted) refresh()
+        }
+    }
+
+    fun toggleManualEntry() {
+        _uiState.value = _uiState.value.copy(showManualEntry = !_uiState.value.showManualEntry)
+    }
+
+    fun logManualActivity(steps: Int, minutes: Int) {
+        viewModelScope.launch {
+            prefs.addManualSteps(steps, minutes)
+            _uiState.value = _uiState.value.copy(showManualEntry = false)
         }
     }
 }

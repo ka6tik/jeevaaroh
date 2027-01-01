@@ -40,8 +40,8 @@ data class HomeUiState(
     val dailyTipIndex: Int = 0,
     val notifications: Int = 0,
     val updateAvailable: Boolean = false,
-    val updateApkUrl: String? = null,
-    val updateVersionName: String? = null
+    val updateVersionName: String? = null,
+    val showPasswordReminder: Boolean = false
 )
 
 private const val VERSION_CHECK_URL = "https://raw.githubusercontent.com/ka6tik/jeevaaroh/main/version.json"
@@ -104,6 +104,20 @@ class HomeViewModel @Inject constructor(
         }
 
         checkForUpdate()
+        checkReminders()
+    }
+
+    private fun checkReminders() {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val ninetyDaysMs = 90L * 24 * 60 * 60 * 1000
+            userPreferences.lastPasswordMs.collect { lastPw ->
+                val pwAge = if (lastPw == 0L) Long.MAX_VALUE else now - lastPw
+                if (pwAge > ninetyDaysMs) {
+                    _uiState.value = _uiState.value.copy(showPasswordReminder = true)
+                }
+            }
+        }
     }
 
     private fun checkForUpdate() {
@@ -115,20 +129,22 @@ class HomeViewModel @Inject constructor(
                 val obj = JSONObject(json)
                 val serverCode = obj.getInt("versionCode")
                 val serverName = obj.getString("versionName")
-                val apkUrl    = obj.optString("apkUrl", "")
                 if (serverCode > BuildConfig.VERSION_CODE) {
                     _uiState.value = _uiState.value.copy(
                         updateAvailable = true,
-                        updateApkUrl = apkUrl,
                         updateVersionName = serverName
                     )
                 }
-            } catch (_: Exception) { /* network unavailable or same network — ignore */ }
+            } catch (_: Exception) { /* network unavailable or same version — ignore */ }
         }
     }
 
     fun dismissUpdate() {
         _uiState.value = _uiState.value.copy(updateAvailable = false)
+    }
+
+    fun dismissPasswordReminder() {
+        _uiState.value = _uiState.value.copy(showPasswordReminder = false)
     }
 
     fun addWater(ml: Int) {

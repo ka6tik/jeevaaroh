@@ -1,5 +1,7 @@
 package com.nivora.app.ui.home
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -90,6 +93,7 @@ private val BrandBg      = Color(0xFF0B1929)
 fun HomeScreen(viewModel: HomeViewModel, navController: NavHostController) {
     val state by viewModel.uiState.collectAsState()
     val profile = state.profile
+    val context = LocalContext.current
 
     val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
     val (greetEmoji, greetWord) = when (hour) {
@@ -142,9 +146,8 @@ fun HomeScreen(viewModel: HomeViewModel, navController: NavHostController) {
         ) {
             Spacer(Modifier.height(4.dp))
 
-            // ── Update banner ─────────────────────────────────────────────
+            // ── Feature 3: Update banner → Play Store ─────────────────────
             if (state.updateAvailable) {
-                val context = androidx.compose.ui.platform.LocalContext.current
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -164,7 +167,7 @@ fun HomeScreen(viewModel: HomeViewModel, navController: NavHostController) {
                                 Text("New version v${state.updateVersionName} available!",
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Bold, color = Color.White)
-                                Text("Tap to download & install automatically",
+                                Text("Update on the Play Store",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color.White.copy(alpha = 0.6f))
                             }
@@ -173,29 +176,63 @@ fun HomeScreen(viewModel: HomeViewModel, navController: NavHostController) {
                             verticalAlignment = Alignment.CenterVertically) {
                             Button(
                                 onClick = {
-                                    val apkUrl = state.updateApkUrl ?: return@Button
                                     try {
-                                        val mgr = context.getSystemService(android.content.Context.DOWNLOAD_SERVICE)
-                                                as android.app.DownloadManager
-                                        val req = android.app.DownloadManager.Request(android.net.Uri.parse(apkUrl))
-                                            .setTitle("JEEVAAROH Update")
-                                            .setDescription("Downloading v${state.updateVersionName}")
-                                            .setDestinationInExternalFilesDir(context, null, "jeevaaroh-update.apk")
-                                            .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                                            .setMimeType("application/vnd.android.package-archive")
-                                        mgr.enqueue(req)
+                                        context.startActivity(Intent(Intent.ACTION_VIEW,
+                                            Uri.parse("market://details?id=com.jeevaaroh.app")))
                                     } catch (_: Exception) {
-                                        // Fallback: open browser
-                                        try {
-                                            context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                                                android.net.Uri.parse(apkUrl)))
-                                        } catch (_: Exception) {}
+                                        context.startActivity(Intent(Intent.ACTION_VIEW,
+                                            Uri.parse("https://play.google.com/store/apps/details?id=com.jeevaaroh.app")))
                                     }
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = Green),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 5.dp)
                             ) { Text("Update", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold) }
                             IconButton(onClick = { viewModel.dismissUpdate() }, modifier = Modifier.size(32.dp)) {
+                                Icon(Icons.Filled.Close, "Dismiss",
+                                    tint = Color.White.copy(alpha = 0.5f), modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── Feature 5: Password change reminder ───────────────────────
+            if (state.showPasswordReminder) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, AmberRed.copy(alpha = 0.4f), RoundedCornerShape(12.dp)),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF2E1A1A)),
+                    shape  = RoundedCornerShape(12.dp)
+                ) {
+                    Row(
+                        Modifier.padding(12.dp).fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment     = Alignment.CenterVertically
+                    ) {
+                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text("🔐", fontSize = 20.sp)
+                            Column {
+                                Text("Security Reminder",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("It's been 90+ days — please update your password",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White.copy(alpha = 0.7f))
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Button(
+                                onClick = {
+                                    viewModel.dismissPasswordReminder()
+                                    navController.navigate(Screen.ProfilePlaceholder.route)
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = AmberRed),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 5.dp)
+                            ) { Text("Change", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold) }
+                            IconButton(onClick = { viewModel.dismissPasswordReminder() }, modifier = Modifier.size(32.dp)) {
                                 Icon(Icons.Filled.Close, "Dismiss",
                                     tint = Color.White.copy(alpha = 0.5f), modifier = Modifier.size(16.dp))
                             }

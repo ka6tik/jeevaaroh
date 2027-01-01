@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -38,6 +39,14 @@ class UserPreferences @Inject constructor(@ApplicationContext private val contex
         val QUIET_HOUR_START = intPreferencesKey("quiet_hour_start") // 0-23
         val QUIET_HOUR_END   = intPreferencesKey("quiet_hour_end")   // 0-23
         val FEEDBACK_LOG     = stringPreferencesKey("feedback_log")
+        // Manual fitness entries
+        val MANUAL_STEPS_DATE  = stringPreferencesKey("manual_steps_date")
+        val MANUAL_STEPS       = intPreferencesKey("manual_steps")
+        val MANUAL_MINUTES     = intPreferencesKey("manual_minutes")
+        // App lifecycle tracking for prompts
+        val FIRST_INSTALL_MS   = longPreferencesKey("first_install_ms")
+        val LAST_PASSWORD_MS   = longPreferencesKey("last_password_ms")
+        val LAST_RATING_MS     = longPreferencesKey("last_rating_ms")
     }
 
     val notifWater: Flow<Boolean> = context.dataStore.data.map { it[Keys.NOTIF_WATER] ?: true }
@@ -133,6 +142,40 @@ class UserPreferences @Inject constructor(@ApplicationContext private val contex
                 .put("message", message))
             prefs[Keys.FEEDBACK_LOG] = arr.toString()
         }
+    }
+
+    // Manual fitness steps/minutes (today only)
+    val manualStepsToday: Flow<Int> = context.dataStore.data.map { prefs ->
+        if (prefs[Keys.MANUAL_STEPS_DATE] == today()) prefs[Keys.MANUAL_STEPS] ?: 0 else 0
+    }
+    val manualMinutesToday: Flow<Int> = context.dataStore.data.map { prefs ->
+        if (prefs[Keys.MANUAL_STEPS_DATE] == today()) prefs[Keys.MANUAL_MINUTES] ?: 0 else 0
+    }
+    suspend fun addManualSteps(steps: Int, minutes: Int) {
+        context.dataStore.edit { prefs ->
+            val isToday = prefs[Keys.MANUAL_STEPS_DATE] == today()
+            prefs[Keys.MANUAL_STEPS]   = (if (isToday) prefs[Keys.MANUAL_STEPS] ?: 0 else 0) + steps
+            prefs[Keys.MANUAL_MINUTES] = (if (isToday) prefs[Keys.MANUAL_MINUTES] ?: 0 else 0) + minutes
+            prefs[Keys.MANUAL_STEPS_DATE] = today()
+        }
+    }
+
+    // App lifecycle timestamps
+    val firstInstallMs: Flow<Long> = context.dataStore.data.map { it[Keys.FIRST_INSTALL_MS] ?: 0L }
+    val lastPasswordMs: Flow<Long> = context.dataStore.data.map { it[Keys.LAST_PASSWORD_MS] ?: 0L }
+    val lastRatingMs:   Flow<Long> = context.dataStore.data.map { it[Keys.LAST_RATING_MS]   ?: 0L }
+
+    suspend fun recordFirstInstall() {
+        context.dataStore.edit { prefs ->
+            if (prefs[Keys.FIRST_INSTALL_MS] == null || prefs[Keys.FIRST_INSTALL_MS] == 0L)
+                prefs[Keys.FIRST_INSTALL_MS] = System.currentTimeMillis()
+        }
+    }
+    suspend fun recordPasswordChanged() {
+        context.dataStore.edit { it[Keys.LAST_PASSWORD_MS] = System.currentTimeMillis() }
+    }
+    suspend fun recordRatingShown() {
+        context.dataStore.edit { it[Keys.LAST_RATING_MS] = System.currentTimeMillis() }
     }
 
     suspend fun clear() {
