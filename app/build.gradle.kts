@@ -7,14 +7,14 @@ plugins {
 
 android {
     namespace = "com.nivora.app"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.jeevaaroh.app"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 16
-        versionName = "2.4.0"
+        targetSdk = 36
+        versionCode = 17
+        versionName = "2.4.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }
