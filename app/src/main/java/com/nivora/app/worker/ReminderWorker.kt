@@ -45,10 +45,17 @@ class ReminderWorker @AssistedInject constructor(
 
         // Water reminder: every hour during waking hours (7-21)
         if (notifWater && hour in 7..21) {
+            val waterMessages = listOf(
+                "yo bestie 💧 hydration check — have u sipped today?",
+                "stay hydrated fr fr 🫗 your body will thank u",
+                "water o'clock bestie 💦 don't forget ur h2o",
+                "girlie pop reminder: DRINK WATER 💧 it's giving healthy",
+                "main character energy = staying hydrated 💧 go sip sip"
+            )
             mgr.notify(ID_WATER, NotificationCompat.Builder(applicationContext, CH_WELLNESS)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle("Stay Hydrated 💧")
-                .setContentText("Have you had your water? Small sips throughout the day help.")
+                .setContentText(waterMessages[hour % waterMessages.size])
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setAutoCancel(true)
                 .build())
@@ -59,8 +66,8 @@ class ReminderWorker @AssistedInject constructor(
             val meal = when (hour) { 8 -> "breakfast"; 13 -> "lunch"; else -> "dinner" }
             mgr.notify(ID_MEAL, NotificationCompat.Builder(applicationContext, CH_WELLNESS)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("Meal Reminder 🍽️")
-                .setContentText("Time for $meal — log it in JEEVAAROH to track your nutrition.")
+                .setContentTitle("Meal Time 🍽️")
+                .setContentText("$meal time bestie — log it in JEEVAAROH and stay on track 💪")
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setAutoCancel(true)
                 .build())
@@ -68,10 +75,16 @@ class ReminderWorker @AssistedInject constructor(
 
         // Walk reminder: 9am, 5pm
         if (notifWalk && hour in listOf(9, 17)) {
+            val walkMessages = listOf(
+                "bestie it's walk o'clock 🚶 let's get those steps in",
+                "stay fit walk a bit 👟 ur body is literally asking for it",
+                "10k steps won't hit themselves bestie 🚶 u got this",
+                "slay the day with a walk 👟 ur giving main character energy"
+            )
             mgr.notify(ID_WALK, NotificationCompat.Builder(applicationContext, CH_WELLNESS)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("Time to Move 🚶")
-                .setContentText("A short walk now improves blood sugar and energy levels.")
+                .setContentTitle("Walk Time 🚶")
+                .setContentText(walkMessages[hour % walkMessages.size])
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setAutoCancel(true)
                 .build())

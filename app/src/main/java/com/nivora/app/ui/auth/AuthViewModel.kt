@@ -31,12 +31,12 @@ class AuthViewModel @Inject constructor(
             _uiState.value = AuthUiState(isLoading = true)
             // shortcut: local-only auth for M1, no server auth; replace with real auth in M2
             val user = userRepository.getFirst()
-            if (user != null && user.email == email) {
+            if (user != null && user.email.equals(email, ignoreCase = true)) {
                 prefs.setCurrentUserId(user.id)
                 _uiState.value = AuthUiState(isAuthenticated = true)
                 onSuccess()
             } else {
-                _uiState.value = AuthUiState(error = "Account not found. Please register first.")
+                _uiState.value = AuthUiState(error = "Account not found on this device. If you reinstalled the app, please register again to create a new account.")
             }
         }
     }

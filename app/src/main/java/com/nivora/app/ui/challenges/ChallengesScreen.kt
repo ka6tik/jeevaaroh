@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,6 +68,7 @@ fun ChallengesScreen(
     val active    by viewModel.activeChallenges.collectAsState()
     val completed by viewModel.completedChallenges.collectAsState()
     val badges    by viewModel.badges.collectAsState()
+    val sugarAvoided by viewModel.sugarDetoxAvoided.collectAsState()
 
     var tab by remember { mutableIntStateOf(0) }
 
@@ -123,7 +126,12 @@ fun ChallengesScreen(
                                 item { EmptyStateText("No active challenges. Check back soon!") }
                             } else {
                                 items(active, key = { it.id }) { c ->
-                                    ChallengeCard(c, onComplete = { viewModel.completeChallenge(c) })
+                                    ChallengeCard(
+                                        c = c,
+                                        onComplete = { viewModel.completeChallenge(c) },
+                                        sugarAvoided = if (c.id == "ch_no_sugar_3") sugarAvoided else null,
+                                        onToggleSugarItem = { viewModel.toggleSugarDetoxItem(it) }
+                                    )
                                 }
                             }
                         }
@@ -156,7 +164,9 @@ fun ChallengesScreen(
 private fun ChallengeCard(
     c: ChallengeEntity,
     done: Boolean = false,
-    onComplete: () -> Unit
+    onComplete: () -> Unit,
+    sugarAvoided: Set<String>? = null,
+    onToggleSugarItem: (String) -> Unit = {}
 ) {
     val progress = (c.currentProgress / c.targetValue).coerceIn(0.0, 1.0).toFloat()
     val barColor = when (c.type) {
@@ -214,6 +224,39 @@ private fun ChallengeCard(
                         modifier = Modifier.padding(12.dp),
                         style = MaterialTheme.typography.labelMedium,
                         color = Gold3, fontWeight = FontWeight.Bold)
+                }
+            }
+            // Sugar detox item checklist
+            if (sugarAvoided != null && !done) {
+                val items = listOf("Sugar", "Salt", "Maida", "Packed foods")
+                Spacer(Modifier.height(4.dp))
+                Text("Today I avoided:", style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.6f))
+                Spacer(Modifier.height(4.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items.forEach { item ->
+                        val checked = item in sugarAvoided
+                        Surface(
+                            onClick = { onToggleSugarItem(item) },
+                            shape = RoundedCornerShape(20.dp),
+                            color = if (checked) Teal3.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.06f)
+                        ) {
+                            Row(
+                                Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    if (checked) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(14.dp),
+                                    tint = if (checked) Teal3 else Color.White.copy(alpha = 0.4f)
+                                )
+                                Text(item, style = MaterialTheme.typography.labelSmall,
+                                    color = if (checked) Teal3 else Color.White.copy(alpha = 0.6f))
+                            }
+                        }
+                    }
                 }
             }
         }

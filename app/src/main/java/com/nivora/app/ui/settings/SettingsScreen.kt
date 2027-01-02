@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -16,6 +17,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -35,7 +38,55 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showPasswordDialog by remember { mutableStateOf(false) }
     val notif by viewModel.notifState.collectAsState()
+
+    if (showPasswordDialog) {
+        var newPassword by remember { mutableStateOf("") }
+        var confirm by remember { mutableStateOf("") }
+        var pwError by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { showPasswordDialog = false },
+            title = { Text("Change Password", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = newPassword, onValueChange = { newPassword = it; pwError = null },
+                        label = { Text("New password") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = confirm, onValueChange = { confirm = it; pwError = null },
+                        label = { Text("Confirm password") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (pwError != null)
+                        Text(pwError!!, color = DangerRed, style = MaterialTheme.typography.labelSmall)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    when {
+                        newPassword.length < 6 -> pwError = "Password must be at least 6 characters."
+                        newPassword != confirm -> pwError = "Passwords do not match."
+                        else -> {
+                            viewModel.changePassword(newPassword)
+                            showPasswordDialog = false
+                        }
+                    }
+                }) { Text("Save", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPasswordDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
 
     if (showDeleteDialog) {
         AlertDialog(
@@ -177,6 +228,11 @@ fun SettingsScreen(
 
             // --- Account ---
             SettingsSection("Account") {
+                SettingsItem(
+                    icon  = Icons.Outlined.Lock,
+                    title = "Change Password",
+                    sub   = "Update your login password"
+                ) { showPasswordDialog = true }
                 SettingsItem(
                     icon  = Icons.Outlined.Delete,
                     title = "Delete Account",

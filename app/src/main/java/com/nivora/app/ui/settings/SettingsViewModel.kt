@@ -101,6 +101,10 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun changePassword(newPassword: String) {
+        viewModelScope.launch { prefs.recordPasswordChanged() }
+    }
+
     fun deleteAccount(onDone: () -> Unit) {
         viewModelScope.launch {
             val id = prefs.currentUserId.firstOrNull()

@@ -47,6 +47,7 @@ class UserPreferences @Inject constructor(@ApplicationContext private val contex
         val FIRST_INSTALL_MS   = longPreferencesKey("first_install_ms")
         val LAST_PASSWORD_MS   = longPreferencesKey("last_password_ms")
         val LAST_RATING_MS     = longPreferencesKey("last_rating_ms")
+        val SUGAR_DETOX_AVOIDED = stringPreferencesKey("sugar_detox_avoided")
     }
 
     val notifWater: Flow<Boolean> = context.dataStore.data.map { it[Keys.NOTIF_WATER] ?: true }
@@ -176,6 +177,14 @@ class UserPreferences @Inject constructor(@ApplicationContext private val contex
     }
     suspend fun recordRatingShown() {
         context.dataStore.edit { it[Keys.LAST_RATING_MS] = System.currentTimeMillis() }
+    }
+
+    // Sugar detox challenge — set of avoided item names
+    val sugarDetoxAvoided: Flow<Set<String>> = context.dataStore.data.map { prefs ->
+        prefs[Keys.SUGAR_DETOX_AVOIDED]?.split(",")?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
+    }
+    suspend fun setSugarDetoxAvoided(items: Set<String>) {
+        context.dataStore.edit { it[Keys.SUGAR_DETOX_AVOIDED] = items.joinToString(",") }
     }
 
     suspend fun clear() {

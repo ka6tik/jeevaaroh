@@ -2,19 +2,26 @@ package com.nivora.app.ui.challenges
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nivora.app.data.datastore.UserPreferences
 import com.nivora.app.data.db.ChallengeDao
 import com.nivora.app.data.db.entities.BadgeEntity
 import com.nivora.app.data.db.entities.ChallengeEntity
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
 class ChallengesViewModel @Inject constructor(
-    private val dao: ChallengeDao
+    private val dao: ChallengeDao,
+    private val prefs: UserPreferences
 ) : ViewModel() {
 
     val activeChallenges = dao.activeChallenges()
@@ -26,7 +33,14 @@ class ChallengesViewModel @Inject constructor(
     val badges = dao.allBadges()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    init { seedDefaultChallenges() }
+    // Sugar detox avoided items (persisted as comma-separated string in DataStore)
+    val sugarDetoxAvoided: StateFlow<Set<String>> = prefs.sugarDetoxAvoided
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    init {
+        seedDefaultChallenges()
+        observeAutoProgress()
+    }
 
     private fun seedDefaultChallenges() {
         viewModelScope.launch {
@@ -55,7 +69,7 @@ class ChallengesViewModel @Inject constructor(
                 ),
                 ChallengeEntity(
                     id = "ch_no_sugar_3", title = "3-Day Sugar Detox",
-                    description = "Avoid sugary drinks and packaged sweets for 3 days.",
+                    description = "Avoid sugar, salt, maida, and packaged items for 3 days.",
                     type = "STREAK", targetValue = 3.0, unit = "days",
                     durationDays = 3, startedAtMs = now, completedAtMs = null,
                     currentProgress = 0.0, isActive = true, badgeId = null
@@ -69,9 +83,24 @@ class ChallengesViewModel @Inject constructor(
                 )
             )
             dao.insertAll(defaults)
-            // Force-reset any stale progress from old builds
-            dao.resetProgress(defaults.map { it.id })
+            // insertAll uses OnConflictStrategy.IGNORE so existing rows with real progress are kept
         }
+    }
+
+    // Auto-sync HYDRATION and STEPS challenges with today's actual data
+    private fun observeAutoProgress() {
+        combine(prefs.waterMl, prefs.manualStepsToday) { water, steps ->
+            water to steps
+        }.onEach { (waterMl, steps) ->
+            activeChallenges.value.forEach { c ->
+                when (c.type) {
+                    "HYDRATION" -> if (waterMl.toDouble() != c.currentProgress)
+                        updateProgress(c, waterMl.toDouble())
+                    "STEPS" -> if (steps.toDouble() != c.currentProgress)
+                        updateProgress(c, steps.toDouble())
+                }
+            }
+        }.launchIn(viewModelScope)
     }
 
     fun completeChallenge(challenge: ChallengeEntity) {
@@ -105,6 +134,14 @@ class ChallengesViewModel @Inject constructor(
         viewModelScope.launch {
             dao.update(challenge.copy(currentProgress = progress))
             if (progress >= challenge.targetValue) completeChallenge(challenge)
+        }
+    }
+
+    fun toggleSugarDetoxItem(item: String) {
+        viewModelScope.launch {
+            val current = prefs.sugarDetoxAvoided.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet()).value
+            val updated = if (item in current) current - item else current + item
+            prefs.setSugarDetoxAvoided(updated)
         }
     }
 }

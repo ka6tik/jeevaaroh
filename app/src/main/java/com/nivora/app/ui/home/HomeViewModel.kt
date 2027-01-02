@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -90,16 +91,30 @@ class HomeViewModel @Inject constructor(
             )
         }.launchIn(viewModelScope)
 
-        // Poll Health Connect every 60s
+        // Manual steps/minutes from DataStore (updated in real time)
+        combine(userPreferences.manualStepsToday, userPreferences.manualMinutesToday) { steps, mins ->
+            steps to mins
+        }.onEach { (steps, mins) ->
+            _uiState.value = _uiState.value.copy(
+                stepsToday     = healthConnect.runCatching { readTodaySteps().toInt() }.getOrDefault(0) + steps,
+                workoutMinutes = healthConnect.runCatching { readTodayActiveMinutes().toInt() }.getOrDefault(0) + mins
+            )
+        }.launchIn(viewModelScope)
+
+        // Poll Health Connect every 60s for sensor updates
         viewModelScope.launch {
             while (true) {
-                try {
-                    _uiState.value = _uiState.value.copy(
-                        stepsToday = healthConnect.readTodaySteps().toInt(),
-                        workoutMinutes = healthConnect.readTodayActiveMinutes().toInt()
-                    )
-                } catch (_: Exception) { /* Health Connect unavailable — leave as 0 */ }
                 delay(60_000)
+                try {
+                    val hcSteps = healthConnect.readTodaySteps().toInt()
+                    val hcMins  = healthConnect.readTodayActiveMinutes().toInt()
+                    val manualSteps = userPreferences.manualStepsToday.first()
+                    val manualMins  = userPreferences.manualMinutesToday.first()
+                    _uiState.value = _uiState.value.copy(
+                        stepsToday     = hcSteps + manualSteps,
+                        workoutMinutes = hcMins  + manualMins
+                    )
+                } catch (_: Exception) { }
             }
         }
 
