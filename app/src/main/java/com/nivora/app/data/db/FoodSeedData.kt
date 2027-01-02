@@ -157,7 +157,18 @@ object FoodSeedData {
         food("SEED_120", "Rasgulla (1 piece)", "रसगुल्ला", "snack", "EAST", 106f, 2.0f, 23.0f, 1.5f, 0f, 60f, "1 piece"),
         food("SEED_121", "Halwa (suji/semolina)", "हलवा", "snack", "PAN_INDIA", 185f, 3.5f, 30.0f, 7.0f, 1.0f, 100f, "½ cup"),
         food("SEED_122", "Payasam / Kheer (rice)", "खीर", "dairy", "PAN_INDIA", 130f, 4.0f, 22.0f, 3.5f, 0.5f, 150f, "½ cup"),
-        food("SEED_123", "Jalebi (2 pieces)", "जलेबी", "snack", "PAN_INDIA", 200f, 1.5f, 42.0f, 4.5f, 0.5f, 60f, "2 pieces")
+        food("SEED_123", "Jalebi (2 pieces)", "जलेबी", "snack", "PAN_INDIA", 200f, 1.5f, 42.0f, 4.5f, 0.5f, 60f, "2 pieces"),
+
+        // ── INSTANT NOODLES (Maggi & variants) ──────────────────────
+        // Values based on Nestlé Maggi 2-Minute Noodles pack label (per 100g dry weight ~385 kcal)
+        // Prepared weight ~200g per 70g dry serving, so per serving ~270 kcal
+        food("SEED_124", "Maggi Noodles (plain, cooked)", "मैगी नूडल्स", "snack", "PAN_INDIA", 380f, 9.0f, 56.0f, 13.0f, 2.0f, 70f, "1 pack (cooked)"),
+        food("SEED_125", "Maggi Noodles with Egg", "एग मैगी", "snack", "PAN_INDIA", 420f, 17.0f, 55.0f, 14.5f, 2.0f, 120f, "1 pack + 1 egg"),
+        food("SEED_126", "Maggi Vegetable Noodles", "वेजिटेबल मैगी", "snack", "PAN_INDIA", 340f, 8.5f, 54.0f, 11.0f, 3.5f, 130f, "1 pack + veggies"),
+        food("SEED_127", "Top Ramen Noodles (cooked)", "टॉप रामेन", "snack", "PAN_INDIA", 375f, 8.5f, 54.5f, 12.5f, 1.5f, 70f, "1 pack"),
+        food("SEED_128", "Yippee Noodles (cooked)", "यिप्पी नूडल्स", "snack", "PAN_INDIA", 370f, 8.0f, 55.0f, 12.0f, 2.0f, 70f, "1 pack"),
+        food("SEED_129", "Maggi Atta Noodles (whole wheat)", "मैगी आटा नूडल्स", "snack", "PAN_INDIA", 360f, 10.5f, 58.0f, 10.0f, 4.0f, 70f, "1 pack"),
+        food("SEED_130", "Cup Noodles (Nissin)", "कप नूडल्स", "snack", "PAN_INDIA", 400f, 8.0f, 55.0f, 16.0f, 1.5f, 75f, "1 cup")
     )
 
     private fun food(

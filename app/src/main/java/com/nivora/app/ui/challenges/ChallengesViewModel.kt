@@ -6,13 +6,16 @@ import com.nivora.app.data.datastore.UserPreferences
 import com.nivora.app.data.db.ChallengeDao
 import com.nivora.app.data.db.entities.BadgeEntity
 import com.nivora.app.data.db.entities.ChallengeEntity
+import com.nivora.app.data.repository.FoodRepository
+import com.nivora.app.domain.usecase.GetHealthProfileUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -21,7 +24,9 @@ import javax.inject.Inject
 @HiltViewModel
 class ChallengesViewModel @Inject constructor(
     private val dao: ChallengeDao,
-    private val prefs: UserPreferences
+    private val prefs: UserPreferences,
+    private val foodRepository: FoodRepository,
+    private val getHealthProfile: GetHealthProfileUseCase
 ) : ViewModel() {
 
     val activeChallenges = dao.activeChallenges()
@@ -87,7 +92,7 @@ class ChallengesViewModel @Inject constructor(
         }
     }
 
-    // Auto-sync HYDRATION and STEPS challenges with today's actual data
+    // Auto-sync HYDRATION, STEPS, and CALORIES(protein) challenges with today's actual data
     private fun observeAutoProgress() {
         combine(prefs.waterMl, prefs.manualStepsToday) { water, steps ->
             water to steps
@@ -101,6 +106,29 @@ class ChallengesViewModel @Inject constructor(
                 }
             }
         }.launchIn(viewModelScope)
+
+        // Protein Power: sync today's protein intake with the user's daily protein target
+        combine(prefs.currentUserId, getHealthProfile()) { uid, profile -> uid to profile }
+            .flatMapLatest { (uid, profile) ->
+                if (uid == null || profile == null)
+                    return@flatMapLatest flowOf(Triple<String?, Float, Int>(null, 0f, 0))
+                foodRepository.todayProtein(uid).map { protein ->
+                    Triple<String?, Float, Int>(uid, protein, profile.macros.proteinG)
+                }
+            }
+            .onEach { (uid, todayProtein, proteinTarget) ->
+                if (uid == null || proteinTarget <= 0) return@onEach
+                activeChallenges.value
+                    .filter { it.type == "CALORIES" && it.isActive }
+                    .forEach { c ->
+                        // Keep targetValue = proteinTarget (grams) so progress bar reflects daily gram target
+                        val withTarget = if (c.targetValue != proteinTarget.toDouble() || c.unit != "g")
+                            c.copy(targetValue = proteinTarget.toDouble(), unit = "g").also { dao.update(it) }
+                        else c
+                        if (todayProtein.toDouble() != withTarget.currentProgress)
+                            updateProgress(withTarget, todayProtein.toDouble())
+                    }
+            }.launchIn(viewModelScope)
     }
 
     fun completeChallenge(challenge: ChallengeEntity) {

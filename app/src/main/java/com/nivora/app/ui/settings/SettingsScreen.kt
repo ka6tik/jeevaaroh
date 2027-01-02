@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.nivora.app.BuildConfig
 import com.nivora.app.navigation.Screen
 
 private val BgTop    = Color(0xFF0D1F2D)
@@ -198,7 +199,7 @@ fun SettingsScreen(
                 SettingsItem(
                     icon  = Icons.Outlined.Update,
                     title = "Version",
-                    sub   = "2.0.0"
+                    sub   = BuildConfig.VERSION_NAME
                 ) {}
                 SettingsItem(
                     icon  = Icons.Outlined.Star,
